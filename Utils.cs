@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.TextFormatting;
 
 namespace CodeType
 {
@@ -34,59 +35,63 @@ namespace CodeType
                 range.ApplyPropertyValue(TextElement.BackgroundProperty, highlightBrush);
             }
         }
+        /*
+         */
 
         public static TextPointer GetTextPointAt(TextPointer from, int pos)
         {
-            TextPointer ret = from;
+            if (pos < 0)
+                throw new ArgumentOutOfRangeException(nameof(pos));
+
+            TextPointer? ret = from;
             int i = 0;
 
-            while ((i < pos) && (ret != null))
+            while (ret != null && i < pos)
             {
-                if (ret.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text)
+                var context = ret.GetPointerContext(LogicalDirection.Forward);
+
+                if (context == TextPointerContext.Text)
                 {
                     string textRun = ret.GetTextInRun(LogicalDirection.Forward);
-                    if (i + textRun.Length >= pos)
+                    int offset = 0;
+
+                    while (offset < textRun.Length && i < pos)
                     {
-                        return ret.GetPositionAtOffset(pos - i);
+                        if (textRun[offset] == '\r' &&
+                            offset + 1 < textRun.Length &&
+                            textRun[offset + 1] == '\n')
+                        {
+                            offset += 2;
+                        }
+                        else
+                        {
+                            offset++;
+                        }
+                        i++;
                     }
-                    i += textRun.Length;
-                    ret = ret.GetPositionAtOffset(textRun.Length);
+
+                    ret = ret.GetPositionAtOffset(
+                        offset, LogicalDirection.Forward);
+                }
+                else if (context == TextPointerContext.ElementStart &&
+                         ret.GetAdjacentElement(LogicalDirection.Forward)
+                             is LineBreak lineBreak)
+                {
+                    i++;
+                    ret = lineBreak.ElementEnd.GetPositionAtOffset(
+                        0, LogicalDirection.Forward);
                 }
                 else
                 {
                     ret = ret.GetNextContextPosition(LogicalDirection.Forward);
                 }
             }
-            return ret;
+
+            if (ret == null || i != pos)
+                throw new ArgumentOutOfRangeException(nameof(pos));
+
+            return ret.GetPositionAtOffset(0, LogicalDirection.Forward);
         }
-
-        public static char? GetNextChar(TextPointer caret)
-        {
-            TextPointer current = caret;
-            while (current != null)
-            {
-                if (current.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text)
-                {
-                    string txt = current.GetTextInRun(LogicalDirection.Forward);
-                    if (txt.Length > 0) return txt[0];
-                }
-                current = current.GetNextContextPosition(LogicalDirection.Forward);
-            }
-            return null;
-        }
-
-        public static string NormalizeIdentation()
-        {
-            var builder = new StringBuilder();
-
-            var lines = GetSampleCode().Split("\n");
-            
-            foreach(var line in lines)
-            {
-                if(line.Contains(" ")
-            }
-        
-        } 
 
         public static string GetSampleCode()
         {

@@ -4,11 +4,11 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:CodeType"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-        <Border BorderBrush="Black" BorderThickness="1"  HorizontalAlignment="Left" Height="218" Margin="58,23,0,0" VerticalAlignment="Top" Width="666">
-            <RichTextBox Name="codetxt" Foreground="Gray" TextChanged="codetxt_TextChanged" PreviewTextInput="codetxt_PreviewTextInput" PreviewKeyDown="codetxt_PreviewKeyDown" IsReadOnly="True" IsReadOnlyCaretVisible="True">
+        mc:Ignorable="d" Background="Black"
+        Title="MainWindow" Height="436" Width="1073">
+    <Grid Margin="35,-4,-35,4">
+        <Border BorderBrush="White" BorderThickness="1"  HorizontalAlignment="Center" Height="252" Margin="0,67,0,0" VerticalAlignment="Top" Width="666" CornerRadius="10">
+            <RichTextBox Name="codetxt" Foreground="Gray" TextChanged="codetxt_TextChanged" PreviewTextInput="codetxt_PreviewTextInput" Background="Black" BorderBrush="Transparent" PreviewKeyDown="codetxt_PreviewKeyDown" IsReadOnly="True" IsReadOnlyCaretVisible="True" Margin="9,9,9,11">
                 <FlowDocument>
                     <Paragraph>
                         <Run Text="Code"/>
@@ -16,6 +16,9 @@
                 </FlowDocument>
             </RichTextBox>
         </Border>
-
+        <TextBlock x:Name="timerTxt" HorizontalAlignment="Left" Margin="67,31,0,0" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Height="31" Width="83" RenderTransformOrigin="0.47,0.211"/>
+        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Height="252" Margin="0,67,0,0" VerticalAlignment="Top" Width="135">
+            <TextBlock TextWrapping="Wrap" Text="TextBlock"/>
+        </Border>
     </Grid>
 </Window>
