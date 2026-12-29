@@ -23,8 +23,7 @@ namespace CodeType
             richTextBox1.Document.Blocks.Add(new Paragraph(new Run(text)));
         }
 
-
-        public static void HighlightCharacters(RichTextBox rtb, int startIndex, int length, Brush highlightBrush)
+        public static void HighlightCharactersBackground(RichTextBox rtb, int startIndex, int length, Brush highlightBrush)
         {
             TextPointer start = GetTextPointAt(rtb.Document.ContentStart, startIndex);
             TextPointer end = GetTextPointAt(start, length);
@@ -33,6 +32,17 @@ namespace CodeType
             {
                 TextRange range = new TextRange(start, end);
                 range.ApplyPropertyValue(TextElement.BackgroundProperty, highlightBrush);
+            }
+        }
+        public static void HighlightCharactersForeGround(RichTextBox rtb, int startIndex, int length, Brush highlightBrush)
+        {
+            TextPointer start = GetTextPointAt(rtb.Document.ContentStart, startIndex);
+            TextPointer end = GetTextPointAt(start, length);
+
+            if (start != null && end != null)
+            {
+                TextRange range = new TextRange(start, end);
+                range.ApplyPropertyValue(TextElement.ForegroundProperty, highlightBrush);
             }
         }
         /*

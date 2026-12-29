@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.Text;
+using System.Timers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -9,8 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using System.Timers;
-using System.Diagnostics;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace CodeType
 {
@@ -44,7 +45,6 @@ namespace CodeType
             var next = codetxt.CaretPosition.GetPositionAtOffset(1);
             codetxt.CaretPosition = start;
             codetxt.Selection.Select(start, next);
-
             codetxt.Focus();
         }
 
@@ -72,10 +72,10 @@ namespace CodeType
             if (e.Key == Key.Space)
             {
                 if (charAfter != ' ')
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Red);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
                 else
                 {
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Transparent);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
                     Console.WriteLine("Typed space, Good!");
                 }
 
@@ -91,13 +91,13 @@ namespace CodeType
                 {
                     if (!originalText.Substring(_currentIndex, 4).Equals("    "))
                     {
-                        Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Red);
+                        Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
                         MoveCursorForward();
                     }
                     else
                     {
                         Console.WriteLine("Typed tab, Good!");
-                        Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Transparent);
+                        Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
 
                         for (var i = 0; i < 4; i++)
                         {
@@ -113,12 +113,26 @@ namespace CodeType
             if (e.Key == Key.Enter)
             {
                 if (charAfter != '\n')
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Red);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
                 else
                 {
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Transparent);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
                     Console.WriteLine("Typed Enter, Good!");
+
                     MoveCursorForward();
+
+
+                    while (_currentIndex < originalText.Length)
+                    {
+                        if (originalText[_currentIndex] == ' ' || originalText[_currentIndex] == '\t')
+                            _currentIndex++;
+
+                        else
+                            break;
+                    }
+
+                    TextPointer caret = Utils.GetTextPointAt(codetxt.Document.ContentStart, _currentIndex);
+                    codetxt.CaretPosition = caret;
                 }
 
                 e.Handled = true;
@@ -140,11 +154,11 @@ namespace CodeType
             if (e.Text != null && charAfter != null)
                 if (e.Text != charAfter.ToString())
                 {
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Red);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
                     _mistakesCount++;
                 }
                 else
-                    Utils.HighlightCharacters(codetxt, _currentIndex, 1, Brushes.Transparent);
+                    Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
 
             e.Handled = true;
 
@@ -152,8 +166,11 @@ namespace CodeType
 
         }
 
+      
         private void MoveCursorForward()
         {
+            Utils.HighlightCharactersForeGround(codetxt, _currentIndex, 1, Brushes.White);
+
             if (_currentIndex + 1 < originalText.Length)
             {
                 _currentIndex++;
@@ -184,7 +201,6 @@ namespace CodeType
             else
             {
                 Console.WriteLine("Back to start!");
-
             }
         }
 
