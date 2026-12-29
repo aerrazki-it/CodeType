@@ -20,16 +20,16 @@ namespace CodeType
     /// </summary>
     public partial class MainWindow : Window
     {
+        private readonly DispatcherTimer _uiTimer = new DispatcherTimer();
+        Stopwatch _stopwatch = new Stopwatch();
+        int _currentIndex = 0;
         public int _keyStrokeCount { get; set; }
         public int _mistakesCount { get; set; }
-        Stopwatch _stopwatch = new Stopwatch();
-
-        int _currentIndex = 0;
         public string originalText { get; set; }
+
         public MainWindow()
         {
             InitializeComponent();
-
             _keyStrokeCount = 0;
             _mistakesCount = 0;
 
@@ -43,25 +43,28 @@ namespace CodeType
 
             var start = codetxt.CaretPosition.GetPositionAtOffset(0);
             var next = codetxt.CaretPosition.GetPositionAtOffset(1);
+
             codetxt.CaretPosition = start;
             codetxt.Selection.Select(start, next);
             codetxt.Focus();
+
+            _uiTimer.Interval = TimeSpan.FromMilliseconds(250);
+            _uiTimer.Tick += OnTimerElapsed;
         }
 
-        private void OnTimerElapsed(object? sender, ElapsedEventArgs e)
+        private void OnTimerElapsed(object? sender, EventArgs e)
         {
-
+            timertxt.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
         }
 
         private void codetxt_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            _keyStrokeCount++;
+
             char? charAfter = originalText[_currentIndex];
 
             if (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Down || e.Key == Key.Up)
                 e.Handled = true;
-
-            // BackSpace to go back to previous position
-            // Once corrected, it's not counted as a mistake so accuracy is not affected
 
             if (e.Key == Key.Back)
             {
@@ -72,7 +75,11 @@ namespace CodeType
             if (e.Key == Key.Space)
             {
                 if (charAfter != ' ')
+                {
+
+                    _mistakesCount++;
                     Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
+                }
                 else
                 {
                     Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
@@ -91,6 +98,7 @@ namespace CodeType
                 {
                     if (!originalText.Substring(_currentIndex, 4).Equals("    "))
                     {
+                        _mistakesCount++;
                         Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
                         MoveCursorForward();
                     }
@@ -113,7 +121,10 @@ namespace CodeType
             if (e.Key == Key.Enter)
             {
                 if (charAfter != '\n')
+                {
+                    _mistakesCount++;
                     Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Red);
+                }
                 else
                 {
                     Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
@@ -138,18 +149,21 @@ namespace CodeType
                 e.Handled = true;
             }
 
+            accuracyTxt.Text = $"{CalculateAccuracyPercentage():F1}%";
         }
 
         private void codetxt_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
-           _stopwatch.Start();
-            _keyStrokeCount++;
+            if (!_stopwatch.IsRunning)
+            {
+                _stopwatch.Start();
+                _uiTimer.Start();
+            }
 
-            timerTxt.Text = WordsPerMinute().ToString();
+
+            wpmTxt.Text = WordsPerMinute().ToString();
 
             char? charAfter = originalText[_currentIndex];
-
-            //Console.WriteLine($"Typed key is {e.ControlText} and expected char is {charAfter}");
 
             if (e.Text != null && charAfter != null)
                 if (e.Text != charAfter.ToString())
@@ -160,8 +174,9 @@ namespace CodeType
                 else
                     Utils.HighlightCharactersBackground(codetxt, _currentIndex, 1, Brushes.Transparent);
 
-            e.Handled = true;
 
+            e.Handled = true;
+            accuracyTxt.Text = $"{CalculateAccuracyPercentage():F1}%";
             MoveCursorForward();
 
         }
@@ -181,7 +196,11 @@ namespace CodeType
             {
                 Console.WriteLine("Typing completed!");
                 _stopwatch.Stop();
+                _uiTimer.Stop();
+
+                timerTxt.Text = _stopwatch.Elapsed.ToString(@"hh\:mm\:ss");
                 TimeSpan ts = _stopwatch.Elapsed;
+
                 string elapsedTime = String.Format("{0:00}:{1:00}:{2:00}.{3:00}",
                      ts.Hours, ts.Minutes, ts.Seconds,
                      ts.Milliseconds / 10);
@@ -203,22 +222,29 @@ namespace CodeType
                 Console.WriteLine("Back to start!");
             }
         }
-
         private double WordsPerMinute()
         {
             double minutes = _stopwatch.Elapsed.TotalMinutes;
-            double wpm = 0;
 
-            if(minutes > 0)
-             wpm = (_currentIndex / 5.0) / minutes;
+            if (minutes <= 0)
+                return 0;
 
-            return Math.Round(wpm);
+            return Math.Round((_keyStrokeCount / 5.0) / minutes);
         }
 
+        private double CalculateAccuracyPercentage()
+        {
+            if (_keyStrokeCount == 0)
+                return 0;
+
+            return ((double)(_keyStrokeCount - _mistakesCount)
+                    / _keyStrokeCount) * 100;
+        }
 
         private void codetxt_TextChanged(object sender, TextChangedEventArgs e)
         {
 
         }
+
     }
 }
